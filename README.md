@@ -4,6 +4,39 @@ A local model router: one Anthropic-compatible endpoint that any harness can
 point at. Policy decides which model actually serves each request; every call
 lands in a SQLite ledger; a report command finds routing mistakes after the fact.
 
+## Overview
+
+Conductor sits in front of coding agents and other clients that speak the Anthropic Messages API (an OpenAI-compatible `/v1/chat/completions` ingress is also included). A YAML policy chooses the model; every call is written to a local SQLite ledger; `conductor-report` and the dashboard read that ledger.
+
+## Architecture
+
+```text
+claude / other harness
+        |  ANTHROPIC_BASE_URL=http://localhost:8484
+        v
+conductor proxy  -- policy.yaml -->  model providers (e.g. Anthropic, OpenRouter)
+        |
+        +-- SQLite ledger (~/.conductor)
+        +-- auto-escalation of weak non-streaming responses
+        +-- dashboard (http://localhost:8485)
+```
+
+API keys live in `~/.conductor/env` (mode 0600), not in the repository.
+
+## Setup and usage
+
+See [Local app (daily driver)](#local-app-daily-driver) and [Point a harness at it](#point-a-harness-at-it) below.
+
+## Tests
+
+```bash
+uv sync --all-groups
+uv run pytest
+uv run ruff check .
+```
+
+There is no GitHub Actions workflow in this repository yet.
+
 ## Local app (daily driver)
 
 ```bash
